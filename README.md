@@ -1,38 +1,45 @@
-# Schwerpunkt
+# Schwerpunkt v2
 
-Schwerpunkt is an early 2000s Web 2.0 styled stock market research terminal. Built with Python, Flask, and SQLite, it offers a robust financial data dashboard combined with personal research organization tools.
+Command-driven institutional financial research terminal built with Flask, `yfinance`, and TradingView Lightweight Charts.
 
-## Features
-- **Retro Terminal Interface:** A powerful CLI-like interface directly in the browser to query live stock data, create research folders, and take notes.
-- **Financial Dashboards:** Live SPDR sector heatmap, market indices, top market movers, and a macro economic calendar.
-- **Detailed Ticker Data:** Real-time stock prices, historical charts, and full financial statements (Income, Balance Sheet, Cash Flow) fetched via `yfinance`.
-- **DCF Valuation Tool:** Interactive Discounted Cash Flow calculator with editable inputs for growth rates and base FCF.
-- **Research Folders:** Organize your investment thesis with custom folders and note-taking.
+## Architecture
 
-## Installation
+- `app.py` — Thin Flask SPA entry point registering `/api/*` and serving `templates/index.html`.
+- `routes/api.py` — JSON API blueprint (`/api/command`, `/api/autocomplete`, `/api/market`, `/api/ticker/<symbol>`, `/api/indices/<id>`, `/api/screener`, `/api/compare`).
+- `services/cache.py` — Thread-safe in-memory TTL cache.
+- `services/market_data.py` — Global indices, SPDR sector heatmap, daily movers, macro economic calendar, and precompiled index constituents.
+- `services/financials.py` — USD-converted ticker dossiers, OHLCV charts, 3-year statements, quarterly historical metrics, 5Y DCF calculator, fuzzy metric search, and multi-ticker comparison.
+- `services/screener.py` — Hybrid live `yfinance` + local index fallback screener and ranked autocomplete.
+- `services/command_parser.py` — Context-aware natural command parser and wizard router.
+- `static/` — Modular Obsidian Dark / Light SPA shell, bottom command dock, interactive wizards, and view modules.
 
-1. Clone the repository:
-```bash
-git clone <your-repo-url>
-cd schwerpunkt
-```
+## Local Setup
 
-2. Install the requirements:
 ```bash
 pip install -r requirements.txt
-```
-
-3. Initialize the local database:
-```bash
-python db.py
-```
-
-4. Run the Flask application:
-```bash
 python app.py
 ```
 
-## Tech Stack
-- **Backend:** Python, Flask, SQLite3
-- **Data Source:** `yfinance`
-- **Frontend:** HTML, Vanilla CSS (Web 2.0 aesthetic), JavaScript, Chart.js
+Open `http://localhost:8080`.
+
+## Cloud Run / Docker
+
+```bash
+docker build -t schwerpunkt .
+docker run -p 8080:8080 -e PORT=8080 schwerpunkt
+```
+
+## Core Terminal Commands
+
+| Command | Action |
+|---|---|
+| `market` / `home` | Market overview (indices, S&P 500 chart, sectors, movers, macro calendar) |
+| `AAPL` / `7203.T` / `VOLV-B.ST` | Open USD-converted ticker dossier |
+| `income` / `balance` / `cashflow` / `metrics` / `dcf` | Switch active ticker subview (or `<SYMBOL> <subview>`) |
+| `1mo` / `3mo` / `6mo` / `ytd` / `1y` / `5y` / `max` | Switch active chart timeframe |
+| `dcf edit` / `dcf growth 12 wacc 9` | Interactive DCF wizard or one-line recalculation |
+| `screen` / `screen japan pe<15 yield>3 sector:tech` | Guided screener wizard or instant one-line filter |
+| `compare` / `compare AAPL MSFT NVDA` | Multi-ticker comparison matrix |
+| `sp500` / `nasdaq` / `dow` / `nikkei` / `omx` | Index constituents, sector weights, and annual growth |
+| `price AAPL` / `pe MSFT` / `revenue 2024 NVDA` | Quick inline terminal answers |
+| `theme light` / `theme dark` / `help` / `clear` | Appearance and terminal utilities |

@@ -1,387 +1,144 @@
-{% extends 'base.html' %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0E14">
+  <title>Schwerpunkt — Equity Research Terminal</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 
-{% block title %}Market Overview - Schwerpunkt{% endblock %}
+  <!-- Apply persisted theme before first paint to prevent flash -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('schwerpunkt_theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', t === 'light' ? '#F6F4EF' : '#0B0E14');
+        }
+      } catch (_) {}
+    })();
+  </script>
 
-{% block content %}
-<!-- US Market Indices Box -->
-<div class="box">
-    <div class="box-header">MARKET INDICES</div>
-    <div class="box-body" style="padding: 0;">
-        <table class="data-table">
-            <thead>
-                <tr class="statement-header-row">
-                    <th style="width: 40%; text-align: left;">Index Name</th>
-                    <th style="text-align: right; width: 20%;">Price</th>
-                    <th style="text-align: right; width: 20%;">Change</th>
-                    <th style="text-align: right; width: 20%;">% Change</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for index in indices %}
-                <tr>
-                    <td class="text-bold">
-                        <a href="{{ url_for('index_constituents', index_id='sp500' if index.symbol=='^GSPC' else ('nasdaq100' if index.symbol=='^IXIC' else ('nikkei225' if index.symbol=='^N225' else 'omxs30'))) }}">{{ index.name }}</a>
-                    </td>
-                    {% if index.error %}
-                    <td colspan="3" class="text-center" style="color: #888;">OFFLINE</td>
-                    {% else %}
-                    <td class="text-right text-bold" style="font-family: 'Courier New', monospace;">{{ "{:,.2f}".format(index.price) }}</td>
-                    <td class="text-right {% if index.change >= 0 %}text-green{% else %}text-red{% endif %}" style="font-family: 'Courier New', monospace;">
-                        {{ "{:+,.2f}".format(index.change) }}
-                    </td>
-                    <td class="text-right {% if index.change >= 0 %}text-green{% else %}text-red{% endif %}" style="font-family: 'Courier New', monospace;">
-                        {{ "{:+.2f}%".format(index.pct_change) }}
-                    </td>
-                    {% endif %}
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+  <!-- Fonts: Plus Jakarta Sans (UI) + JetBrains Mono (Terminal & Figures) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Modular Stylesheets -->
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/terminal.css">
+  <link rel="stylesheet" href="/static/css/views.css">
+
+  <!-- TradingView Lightweight Charts v4 -->
+  <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
+</head>
+<body>
+  <!-- Slim Top Status Strip -->
+  <header class="status-strip" role="banner">
+    <div class="status-left">
+      <button type="button" id="brand-home-btn" class="brand-btn" aria-label="Go to Market Overview">
+        <!-- Schwerpunkt centroid triangle mark (uses currentColor) -->
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <polygon points="3,20 12,4 21,20" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+          <line x1="3" y1="20" x2="16.5" y2="12" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.65"/>
+          <line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.65"/>
+          <line x1="21" y1="20" x2="7.5" y2="12" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0.65"/>
+          <circle cx="12" cy="14.7" r="2" fill="currentColor"/>
+        </svg>
+        <span class="brand-wordmark">Schwerpunkt</span>
+      </button>
+      <span class="status-sep" aria-hidden="true">/</span>
+      <span id="status-breadcrumb" class="status-crumb">MARKET</span>
     </div>
-</div>
 
+    <div class="status-right">
+      <button type="button" id="theme-toggle-btn" class="status-chip" title="Toggle theme (theme light / theme dark)">
+        <span class="status-chip-dot" aria-hidden="true"></span>
+        <span id="theme-toggle-label">DARK</span>
+      </button>
+      <button type="button" id="help-trigger-btn" class="status-chip" title="Open command guide (help)">
+        ? help
+      </button>
+    </div>
+  </header>
 
-<div class="box">
-    <div class="box-header">INDEX PERFORMANCE CHARTS</div>
-    <div class="box-body" style="padding: 10px;">
-        <div class="layout-split">
-            <!-- S&P 500 Chart (VOO) -->
-            <div class="chart-container" style="flex: 1; margin-bottom: 0;">
-                <div class="section-title" style="margin-top: 0; font-size: 11px; text-align: center; font-weight: bold; border-bottom: 1px solid #d6ebd6; padding-bottom: 3px;">S&P 500 Index (VOO Proxy)</div>
-                {% if charts.sp500_data %}
-                    <canvas id="sp500-chart" style="width: 100%; height: 200px; display: block;"></canvas>
-                {% else %}
-                    <div style="padding: 40px 0; color: #888; font-size: 11px;">Chart data unavailable</div>
-                {% endif %}
-            </div>
-            
-            <!-- Sector Performance Heatmap -->
-            <div class="chart-container" style="flex: 1; margin-bottom: 0;">
-                <div class="section-title" style="margin-top: 0; font-size: 11px; text-align: center; font-weight: bold; border-bottom: 1px solid #d6ebd6; padding-bottom: 3px;">Sector Performance (1D)</div>
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 5px; height: 190px;">
-                    {% if sector_performance %}
-                        {% for s in sector_performance %}
-                            {% set pct = s.pct_change %}
-                            {% if pct >= 1.5 %} {% set bg = '#005a00' %} {% set txt = '#fff' %}
-                            {% elif pct >= 0.5 %} {% set bg = '#008a00' %} {% set txt = '#fff' %}
-                            {% elif pct > 0 %} {% set bg = '#aaffaa' %} {% set txt = '#000' %}
-                            {% elif pct <= -1.5 %} {% set bg = '#8a0000' %} {% set txt = '#fff' %}
-                            {% elif pct <= -0.5 %} {% set bg = '#cc0000' %} {% set txt = '#fff' %}
-                            {% elif pct < 0 %} {% set bg = '#ffaaaa' %} {% set txt = '#000' %}
-                            {% else %} {% set bg = '#e0e0e0' %} {% set txt = '#000' %} {% endif %}
-                            
-                            <div style="background-color: {{ bg }}; color: {{ txt }}; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 1px solid #000; font-family: Tahoma, Arial, sans-serif; text-align: center; overflow: hidden; padding: 2px;">
-                                <div style="font-size: 10px; font-weight: bold; line-height: 1;">{{ s.name }}</div>
-                                <div style="font-size: 9px; font-family: 'Courier New', monospace; margin-top: 2px;">{{ "{:+.2f}%".format(pct) }}</div>
-                            </div>
-                        {% endfor %}
-                    {% else %}
-                        <div style="grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; color: #888; font-size: 11px;">Data unavailable</div>
-                    {% endif %}
-                </div>
-            </div>
+  <!-- Full-Bleed Workspace Canvas -->
+  <main id="workspace" class="workspace" role="main" aria-live="polite">
+    <div class="state-box">
+      <div class="state-title">Loading market overview…</div>
+    </div>
+  </main>
+
+  <!-- Persistent Bottom Command Dock -->
+  <section id="command-dock" class="command-dock" aria-label="Command terminal">
+    <div class="dock-inner">
+      <!-- Expandable Command Log / History Drawer -->
+      <div id="command-drawer" class="command-drawer" role="region" aria-label="Command output log" aria-hidden="true">
+        <div class="drawer-header">
+          <div class="drawer-title">
+            <span>Command Log</span>
+            <span id="drawer-count" class="tone-muted">(0)</span>
+          </div>
+          <div class="drawer-actions">
+            <button type="button" id="drawer-clear-btn" class="drawer-btn">Clear</button>
+            <button type="button" id="drawer-close-btn" class="drawer-btn" aria-label="Collapse command log">Close</button>
+          </div>
         </div>
-    </div>
-</div>
-
-<!-- Daily Movers Split Layout -->
-<div class="box">
-    <div class="box-header">DAILY MARKET MOVERS</div>
-    <div class="box-body" style="padding: 0;">
-        <div class="layout-three-cols" style="gap: 0; margin-top: 0; border: none;">
-            
-            <!-- Daily Gainers -->
-            <div style="border-right: 1px solid #d6ebd6;">
-                <div class="box-header" style="background-color: #0d5c3a; color: #fff;">Best Performing</div>
-                <table class="data-table" style="border: none;">
-                    <thead>
-                        <tr class="statement-header-row">
-                            <th>Ticker</th>
-                            <th style="text-align: right;">Price</th>
-                            <th style="text-align: right;">Change</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% if gainers %}
-                            {% for stock in gainers %}
-                                <tr>
-                                    <td><a href="{{ url_for('ticker_detail', symbol=stock.symbol) }}" class="text-bold">{{ stock.symbol }}</a></td>
-                                    <td class="text-right" style="font-family: 'Courier New', monospace;">${{ "{:,.2f}".format(stock.price) }}</td>
-                                    <td class="text-right text-green" style="font-family: 'Courier New', monospace;">{{ stock.pct_change }}</td>
-                                </tr>
-                            {% endfor %}
-                        {% else %}
-                            <tr>
-                                <td colspan="3" class="text-center" style="color: #888; padding: 15px;">No data available</td>
-                            </tr>
-                        {% endif %}
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Daily Losers -->
-            <div style="border-right: 1px solid #d6ebd6;">
-                <div class="box-header" style="background-color: #7d1c1c; color: #fff;">Worst Performing</div>
-                <table class="data-table" style="border: none;">
-                    <thead>
-                        <tr class="statement-header-row">
-                            <th>Ticker</th>
-                            <th style="text-align: right;">Price</th>
-                            <th style="text-align: right;">Change</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% if losers %}
-                            {% for stock in losers %}
-                                <tr>
-                                    <td><a href="{{ url_for('ticker_detail', symbol=stock.symbol) }}" class="text-bold">{{ stock.symbol }}</a></td>
-                                    <td class="text-right" style="font-family: 'Courier New', monospace;">${{ "{:,.2f}".format(stock.price) }}</td>
-                                    <td class="text-right text-red" style="font-family: 'Courier New', monospace;">{{ stock.pct_change }}</td>
-                                </tr>
-                            {% endfor %}
-                        {% else %}
-                            <tr>
-                                <td colspan="3" class="text-center" style="color: #888; padding: 15px;">No data available</td>
-                            </tr>
-                        {% endif %}
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Most Active -->
-            <div>
-                <div class="box-header" style="background-color: #3b5266; color: #fff;">Most Active</div>
-                <table class="data-table" style="border: none;">
-                    <thead>
-                        <tr class="statement-header-row">
-                            <th>Ticker</th>
-                            <th style="text-align: right;">Price</th>
-                            <th style="text-align: right;">Volume</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% if active %}
-                            {% for stock in active %}
-                                <tr>
-                                    <td><a href="{{ url_for('ticker_detail', symbol=stock.symbol) }}" class="text-bold">{{ stock.symbol }}</a></td>
-                                    <td class="text-right" style="font-family: 'Courier New', monospace;">${{ "{:,.2f}".format(stock.price) }}</td>
-                                    <td class="text-right text-bold" style="color: #003366; font-family: 'Courier New', monospace;">{{ stock.volume_formatted }}</td>
-                                </tr>
-                            {% endfor %}
-                        {% else %}
-                            <tr>
-                                <td colspan="3" class="text-center" style="color: #888; padding: 15px;">No data available</td>
-                            </tr>
-                        {% endif %}
-                    </tbody>
-                </table>
-            </div>
-
+        <div id="drawer-log" class="drawer-log">
+          <div class="log-empty">Type a ticker, metric, or command below. Press / anywhere to focus.</div>
         </div>
-    </div>
-</div>
+      </div>
 
-<!-- Macro Economic Calendar -->
-<div class="box">
-    <div class="box-header">MACRO ECONOMIC CALENDAR (THIS WEEK)</div>
-    <div class="box-body" style="padding: 0;">
-        <table class="financial-statement" style="margin-bottom: 0;">
-            <thead>
-                <tr class="statement-header-row">
-                    <th style="width: 15%;">Date/Time</th>
-                    <th style="width: 45%;">Event</th>
-                    <th style="width: 10%; text-align: center;">Impact</th>
-                    <th style="width: 15%; text-align: right;">Actual</th>
-                    <th style="width: 15%; text-align: right;">Forecast</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% if economic_calendar %}
-                    {% for event in economic_calendar %}
-                        <tr>
-                            <td class="text-bold" style="font-size: 11px;">{{ event.date }}</td>
-                            <td>{{ event.event }}</td>
-                            <td style="text-align: center;">
-                                {% if event.impact == 'High' %}
-                                    <span style="color: #fff; background-color: #cc0000; padding: 1px 4px; font-size: 10px; font-weight: bold;">HIGH</span>
-                                {% elif event.impact == 'Med' %}
-                                    <span style="color: #fff; background-color: #e68a00; padding: 1px 4px; font-size: 10px; font-weight: bold;">MED</span>
-                                {% else %}
-                                    <span style="color: #666; font-size: 10px;">LOW</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-right text-bold" style="font-family: 'Courier New', monospace;">{{ event.actual }}</td>
-                            <td class="text-right" style="font-family: 'Courier New', monospace; color: #666;">{{ event.forecast }}</td>
-                        </tr>
-                    {% endfor %}
-                {% else %}
-                    <tr>
-                        <td colspan="5" class="text-center" style="color: #888; padding: 15px;">No calendar events available</td>
-                    </tr>
-                {% endif %}
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<!-- My Research Projects -->
-<div class="box" style="border-radius: 0;">
-    <div class="box-header" style="background-color: #003366; color: white; padding: 10px 15px; cursor: pointer; text-align: left; font-weight: bold; font-family: Tahoma, Arial, sans-serif; border: 1px solid #002244; margin-bottom: 15px; font-size: 14px; text-transform: uppercase;">
-        [ RESEARCH PROJECTS ]
-    </div>
-    <div class="box-body" style="padding: 0 15px 15px 15px;" id="folders-container">
-        <!-- Folders rendered via JS -->
-    </div>
-</div>
-
-<!-- Folder Dossier Modal -->
-<div id="folder-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: transparent; z-index: 1000; justify-content: center; align-items: center; font-family: Tahoma, Arial, sans-serif;">
-    <!-- Pseudo-window background overlay to dim but not blur -->
-    <div style="position: absolute; width: 100%; height: 100%; background: #000; opacity: 0.5;"></div>
-    
-    <div style="background: #e6eaf0; border: 2px solid #003366; width: 90%; max-width: 800px; height: 80%; display: flex; flex-direction: column; overflow: hidden; z-index: 1001; box-shadow: 5px 5px 0px rgba(0,0,0,0.2);">
-        <div style="background: #003366; color: white; padding: 5px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 14px;">
-            <span id="folder-modal-title">[ FOLDER NAME ]</span>
-            <button onclick="closeFolderDossier()" style="background: #e6eaf0; border: 1px solid #003366; color: #003366; font-size: 12px; font-weight: bold; cursor: pointer; padding: 2px 6px;">X</button>
+      <!-- Upward-Opening IntelliSense Autocomplete Popover -->
+      <div id="autocomplete-popover" class="autocomplete-popover" role="listbox" aria-label="Command suggestions" aria-hidden="true">
+        <ul id="autocomplete-list" class="ac-list"></ul>
+        <div class="ac-footer">
+          <span>↑↓ navigate · Tab complete · Enter run</span>
+          <span>Esc close</span>
         </div>
-        <div style="flex: 1; overflow-y: auto; position: relative; background: #ffffff;">
-            <div id="folder-tab-notes" style="padding: 15px;">
-                <div id="folder-notes-container">Loading...</div>
-            </div>
-        </div>
+      </div>
+
+      <!-- Inline Answer / Wizard Status Strip -->
+      <div id="inline-toast" class="inline-toast" aria-live="polite" hidden>
+        <span id="inline-toast-text" class="inline-toast-text"></span>
+        <button type="button" id="inline-toast-close" class="inline-toast-close" aria-label="Dismiss">×</button>
+      </div>
+
+      <!-- Single Clean Prompt Row -->
+      <form id="command-form" class="command-prompt-row" autocomplete="off">
+        <span id="prompt-sigil" class="prompt-sigil" aria-hidden="true">›</span>
+        <label for="terminal-input" class="sr-only">Terminal command input</label>
+        <input
+          id="terminal-input"
+          name="command"
+          class="terminal-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          autocapitalize="off"
+          autocorrect="off"
+          placeholder="Type ticker, metric, or command (e.g. AAPL, screen, compare, help)…"
+          aria-autocomplete="list"
+          aria-controls="autocomplete-list"
+          aria-expanded="false"
+        >
+        <span id="context-badge" class="context-badge" hidden></span>
+        <button type="button" id="drawer-toggle-btn" class="dock-icon-btn" aria-label="Toggle command log" title="Toggle command log (Ctrl+L)" aria-expanded="false" aria-controls="command-drawer">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 10L8 6L12 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="submit" class="dock-icon-btn dock-submit-btn" aria-label="Run command" title="Run command (Enter)">↵</button>
+      </form>
+
+      <!-- Dynamic Contextual Hint Strip -->
+      <div id="hint-strip" class="hint-strip" role="toolbar" aria-label="Quick commands"></div>
     </div>
-</div>
+  </section>
 
-<style>
-    .sheet-cell {
-        border: 1px solid #d6ebd6;
-        padding: 8px;
-        min-width: 80px;
-        font-family: 'Courier New', monospace;
-        font-size: 13px;
-        outline: none;
-        transition: background 0.2s;
-    }
-    .sheet-cell:focus {
-        background: #f0f7ff;
-        border: 1px solid #003366;
-    }
-    .sheet-header {
-        background: #e6eaf0;
-        font-weight: bold;
-        text-align: center;
-        color: #555;
-        border: 1px solid #d6ebd6;
-        padding: 5px;
-    }
-</style>
-
-<script>
-    let currentFolderId = null;
-
-    function closeFolderDossier() {
-        document.getElementById('folder-modal').style.display = 'none';
-    }
-
-    async function openFolderDossier(folderId, folderName) {
-        currentFolderId = folderId;
-        document.getElementById('folder-modal-title').innerHTML = `[ ${folderName.toUpperCase()} ]`;
-        document.getElementById('folder-modal').style.display = 'flex';
-        document.getElementById('folder-notes-container').innerHTML = 'Loading data...';
-
-        let folders = JSON.parse(localStorage.getItem('schwerpunkt_folders') || '[]');
-        let folder = folders.find(f => f.id == folderId);
-        if (folder) {
-            renderNotes(folder.notes || []);
-        } else {
-            document.getElementById('folder-notes-container').innerHTML = `<div style="color: red;">Folder not found.</div>`;
-        }
-    }
-
-    function renderNotes(notes) {
-        const container = document.getElementById('folder-notes-container');
-        if (!notes || notes.length === 0) {
-            container.innerHTML = '<div style="color: #888; font-style: italic; text-align: center; padding: 40px 0;">No notes found in this dossier.<br><br>Use `note <text>` in the terminal.</div>';
-            return;
-        }
-
-        let html = '';
-        notes.forEach(note => {
-            let badge = '';
-            if (note.sentiment === 'bullish') {
-                badge = `<span style="color: #008800; font-weight: bold; font-size: 11px; padding: 2px 4px; border: 1px solid #008800; background: #e6f4ea;">[ BULLISH ]</span>`;
-            } else if (note.sentiment === 'bearish') {
-                badge = `<span style="color: #cc0000; font-weight: bold; font-size: 11px; padding: 2px 4px; border: 1px solid #cc0000; background: #fce8e6;">[ BEARISH ]</span>`;
-            }
-
-            let priceStr = '';
-            if (note.price_at_creation) {
-                priceStr = `<div style="margin-top: 8px; font-size: 11px; color: #003366; font-family: 'Courier New', monospace; background-color: #e6eaf0; padding: 4px; border: 1px solid #d6ebd6; display: inline-block;">REF PRICE: $${parseFloat(note.price_at_creation).toFixed(2)}</div>`;
-            }
-
-            let parsedContent = note.content.replace(/\$([A-Za-z]+)/g, '<a href="/ticker/$1" style="color: #003366; font-weight: bold; text-decoration: underline;">$$$1</a>');
-
-            html += `
-                <div style="margin-bottom: 15px; padding: 10px; border: 1px solid #003366; background: #fafbfc;">
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px; align-items: center; border-bottom: 1px dotted #003366; padding-bottom: 5px;">
-                        <span style="color: #003366; font-size: 13px; font-family: Tahoma, Arial, sans-serif; font-weight: bold;">${note.title}</span>
-                        <div>
-                            <span style="color: #555; font-size: 10px; font-family: 'Courier New', monospace; margin-right: 10px;">NOTE #${note.id} | ${note.created_at}</span>
-                            ${badge}
-                        </div>
-                    </div>
-                    <div style="font-size: 12px; line-height: 1.4; color: #333; font-family: Tahoma, Arial, sans-serif;">
-                        ${parsedContent}
-                    </div>
-                    ${priceStr}
-                </div>
-            `;
-        });
-        container.innerHTML = html;
-    }
-
-
-    window.refreshFolderList = function() {
-        const container = document.getElementById('folders-container');
-        let folders = JSON.parse(localStorage.getItem('schwerpunkt_folders') || '[]');
-        
-        if (folders.length > 0) {
-            let html = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;">';
-            folders.forEach(folder => {
-                let noteCount = folder.notes ? folder.notes.length : 0;
-                let s = noteCount !== 1 ? 'S' : '';
-                html += `
-                <div onclick="openFolderDossier(${folder.id}, '${folder.name}')" style="border: 2px solid #003366; background-color: #ffffff; cursor: pointer;">
-                    <div style="background-color: #e6eaf0; padding: 10px; font-weight: bold; border-bottom: 1px solid #003366; display: flex; justify-content: space-between; align-items: center; font-family: Tahoma, Arial, sans-serif;">
-                        <span style="color: #003366; font-size: 14px;">${folder.name}</span>
-                        <span style="font-size: 11px; color: #003366; background: #fff; padding: 2px 5px; border: 1px solid #003366;">${noteCount} NOTE${s}</span>
-                    </div>
-                </div>`;
-            });
-            html += '</div>';
-            container.innerHTML = html;
-        } else {
-            container.innerHTML = `
-            <div style="padding: 30px; text-align: center; color: #003366; border: 2px solid #003366; background-color: #ffffff; font-family: Tahoma, Arial, sans-serif;">
-                <div style="font-weight: bold; margin-bottom: 5px; font-size: 14px;">[ NO RESEARCH PROJECTS ]</div>
-                <p style="margin: 0; font-size: 12px;">Create your first folder using the terminal to organize your investment thesis.</p>
-                <div style="margin-top: 15px; font-family: 'Courier New', monospace; background-color: #000000; color: #00ff00; padding: 5px 10px; display: inline-block; border: 1px solid #333;">
-                    > mkdir tech-stocks
-                </div>
-            </div>`;
-        }
-    };
-
-    document.addEventListener('DOMContentLoaded', () => {
-        const spData = {{ charts.sp500_data | tojson | safe }};
-        const ruaData = {{ charts.russell3000_data | tojson | safe }};
-        if (spData && spData.length) {
-            new StockChart(document.getElementById('sp500-chart'), spData);
-        }
-        if (ruaData && ruaData.length) {
-            new StockChart(document.getElementById('russell-chart'), ruaData);
-        }
-        window.refreshFolderList();
-    });
-</script>
-{% endblock %}
+  <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

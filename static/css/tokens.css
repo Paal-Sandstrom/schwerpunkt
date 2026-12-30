@@ -1,0 +1,221 @@
+/* ==========================================================================
+   Schwerpunkt Design Tokens
+   Primitives -> Semantic roles for Obsidian Dark (default) & Editorial Light
+   All text/surface contrast pairs verified >= 4.5:1 WCAG AA
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Type scale (rem) */
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.8125rem;    /* 13px */
+  --text-base: 0.875rem;   /* 14px */
+  --text-md: 0.9375rem;    /* 15px */
+  --text-lg: 1.125rem;     /* 18px */
+  --text-xl: 1.375rem;     /* 22px */
+  --text-2xl: 1.75rem;     /* 28px */
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Concentric Radii (outer = inner + padding) */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+
+  /* Layout metrics */
+  --status-height: 40px;
+  --dock-height: 92px;
+  --workspace-max: 1360px;
+
+  /* Z-index layers */
+  --z-sticky: 20;
+  --z-status: 40;
+  --z-dock: 80;
+  --z-drawer: 85;
+  --z-popover: 95;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 150ms;
+  --dur-med: 220ms;
+  --dur-panel: 300ms;
+
+  /* Dark Primitives (Obsidian Financial Terminal) */
+  --obsidian-950: #0B0E14;
+  --obsidian-900: #0E121A;
+  --obsidian-850: #121721;
+  --obsidian-800: #181F2C;
+  --obsidian-750: #1E2738;
+  --obsidian-700: #232C3D;
+  --obsidian-600: #323F56;
+
+  --ink-dark-100: #EDF1F7;
+  --ink-dark-300: #9EABBD;
+  --ink-dark-400: #8290A6;
+
+  --blue-400: #6BA6FF;
+  --blue-500: #3B82F6;
+  --blue-600: #2563EB;
+
+  --emerald-400: #2DD49A;
+  --coral-400: #F87171;
+  --amber-400: #F0B84D;
+
+  /* Light Primitives (Warm Archival Paper + Schwerpunkt Forest) */
+  --paper-50: #FFFFFF;
+  --paper-100: #F6F4EF;
+  --paper-150: #F2EFE8;
+  --paper-200: #ECEAE2;
+  --paper-300: #DCD8CE;
+  --paper-400: #BEB8AA;
+
+  --ink-light-950: #14191F;
+  --ink-light-700: #46505E;
+  --ink-light-600: #596370;
+
+  --forest-700: #135E3F;
+  --forest-800: #0E4A31;
+  --cobalt-600: #1D56B8;
+
+  --emerald-700: #0E6B44;
+  --crimson-700: #BD262C;
+  --ochre-700: #945B05;
+}
+
+/* Dark Theme (Default) */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: var(--obsidian-950);
+  --bg-surface: var(--obsidian-850);
+  --bg-elevated: var(--obsidian-800);
+  --bg-inset: var(--obsidian-900);
+  --bg-hover: var(--obsidian-750);
+  --bg-dock: rgba(14, 18, 26, 0.94);
+
+  --border-subtle: var(--obsidian-700);
+  --border-strong: var(--obsidian-600);
+
+  --text-primary: var(--ink-dark-100);
+  --text-secondary: var(--ink-dark-300);
+  --text-muted: var(--ink-dark-400);
+
+  --accent: var(--blue-400);
+  --accent-solid: var(--blue-600);
+  --accent-on-solid: #FFFFFF;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-border: rgba(107, 166, 255, 0.35);
+
+  --chart-bar: var(--blue-500);
+  --chart-bar-hover: var(--blue-400);
+  --chart-line: var(--blue-400);
+  --chart-area-top: rgba(107, 166, 255, 0.28);
+  --chart-area-bottom: rgba(107, 166, 255, 0.01);
+  --chart-grid: rgba(50, 63, 86, 0.42);
+  --chart-crosshair: #5B6B82;
+
+  --pos: var(--emerald-400);
+  --pos-soft: rgba(45, 212, 154, 0.12);
+  --neg: var(--coral-400);
+  --neg-soft: rgba(248, 113, 113, 0.12);
+  --warn: var(--amber-400);
+  --warn-soft: rgba(240, 184, 77, 0.13);
+
+  /* Heatmap ramps (WCAG AA measured) */
+  --heat-up-3-bg: #0C5138;
+  --heat-up-3-fg: #EDFDF7;
+  --heat-up-2-bg: #113E2F;
+  --heat-up-2-fg: #DCFCE7;
+  --heat-up-1-bg: #132A24;
+  --heat-up-1-fg: #A7F3D0;
+  --heat-flat-bg: #1B2332;
+  --heat-flat-fg: #CBD5E1;
+  --heat-dn-1-bg: #2F1B20;
+  --heat-dn-1-fg: #FECACA;
+  --heat-dn-2-bg: #4D1D22;
+  --heat-dn-2-fg: #FEE2E2;
+  --heat-dn-3-bg: #7A1F26;
+  --heat-dn-3-fg: #FEF2F2;
+
+  --shadow-dock: 0 -8px 28px rgba(0, 0, 0, 0.45);
+  --shadow-popover: 0 -10px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.25);
+
+  --selection-bg: rgba(59, 130, 246, 0.30);
+  --selection-fg: #EDF1F7;
+}
+
+/* Light Theme (Warm Editorial Paper + Schwerpunkt Forest Green) */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-canvas: var(--paper-100);
+  --bg-surface: var(--paper-50);
+  --bg-elevated: var(--paper-200);
+  --bg-inset: var(--paper-150);
+  --bg-hover: var(--paper-200);
+  --bg-dock: rgba(255, 255, 255, 0.96);
+
+  --border-subtle: var(--paper-300);
+  --border-strong: var(--paper-400);
+
+  --text-primary: var(--ink-light-950);
+  --text-secondary: var(--ink-light-700);
+  --text-muted: var(--ink-light-600);
+
+  --accent: var(--forest-700);
+  --accent-solid: var(--forest-700);
+  --accent-on-solid: #FFFFFF;
+  --accent-soft: rgba(19, 94, 63, 0.10);
+  --accent-border: rgba(19, 94, 63, 0.32);
+
+  --chart-bar: var(--cobalt-600);
+  --chart-bar-hover: #174699;
+  --chart-line: var(--forest-700);
+  --chart-area-top: rgba(19, 94, 63, 0.20);
+  --chart-area-bottom: rgba(19, 94, 63, 0.01);
+  --chart-grid: rgba(20, 25, 31, 0.08);
+  --chart-crosshair: #64748B;
+
+  --pos: var(--emerald-700);
+  --pos-soft: rgba(14, 107, 68, 0.10);
+  --neg: var(--crimson-700);
+  --neg-soft: rgba(189, 38, 44, 0.10);
+  --warn: var(--ochre-700);
+  --warn-soft: rgba(148, 91, 5, 0.10);
+
+  /* Heatmap ramps (WCAG AA measured) */
+  --heat-up-3-bg: #0E6B44;
+  --heat-up-3-fg: #FFFFFF;
+  --heat-up-2-bg: #198055;
+  --heat-up-2-fg: #FFFFFF;
+  --heat-up-1-bg: #D6F2E5;
+  --heat-up-1-fg: #0B3D27;
+  --heat-flat-bg: #E5E7EB;
+  --heat-flat-fg: #1E293B;
+  --heat-dn-1-bg: #FBE0E1;
+  --heat-dn-1-fg: #6E1418;
+  --heat-dn-2-bg: #B8292F;
+  --heat-dn-2-fg: #FFFFFF;
+  --heat-dn-3-bg: #8F1B20;
+  --heat-dn-3-fg: #FFFFFF;
+
+  --shadow-dock: 0 -6px 24px rgba(20, 25, 31, 0.08);
+  --shadow-popover: 0 -10px 28px rgba(20, 25, 31, 0.12), 0 0 0 1px var(--border-strong);
+  --shadow-subtle: 0 1px 2px rgba(20, 25, 31, 0.05);
+
+  --selection-bg: rgba(19, 94, 63, 0.18);
+  --selection-fg: #14191F;
+}
